@@ -1,7 +1,7 @@
 # boardgameBuilder
 
 [![Live](https://img.shields.io/badge/live-boardgame.syntax.prayasabhinav.net-2e7d32?style=flat-square)](https://boardgame.syntax.prayasabhinav.net)
-[![Version](https://img.shields.io/badge/version-0.27.0-555555?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.28.0-555555?style=flat-square)](CHANGELOG.md)
 [![Licence: AGPL v3](https://img.shields.io/badge/licence-AGPL--3.0-blue?style=flat-square)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
@@ -15,7 +15,7 @@
 
 A small browser tool for designing a board game by putting blocks together and reading what the combination tends to produce.
 
-**Try it:** https://boardgame.syntax.prayasabhinav.net · **Check its knowledge base:** https://boardgame-wiki.syntax.prayasabhinav.net · **Its syntax:** https://syntax.prayasabhinav.net/board-game/ · **My work:** https://prayasabhinav.net · **Write to me:** me@prayasabhinav.net
+**Try it:** https://boardgame.syntax.prayasabhinav.net · **Its syntax:** https://syntax.prayasabhinav.net/board-game/ · **My work:** https://prayasabhinav.net · **Write to me:** me@prayasabhinav.net
 
 ![boardgameBuilder with feelings, mechanics and Simulation blocks on the canvas and a round of feedback](docs/screenshot.jpg)
 
@@ -34,7 +34,6 @@ A small browser tool for designing a board game by putting blocks together and r
 9. [Run it on your own machine](#run-it-on-your-own-machine)
 10. [Run it with Docker](#run-it-with-docker)
 11. [Changing the knowledge base](#changing-the-knowledge-base)
-12. [The wiki](#the-wiki)
 13. [Checks](#checks)
 14. [Files](#files)
 15. [Privacy](#privacy)
@@ -77,9 +76,7 @@ The **Ideas** tab sits beside the feedback. It holds an alphabetical glossary an
 
 ## Teaching remotely
 
-The knowledge base says some pairs of blocks pull against each other, such as *fully cooperative* with *last standing*, and the tool calls these pairs unusual. Because an unusual pair can be where a new game starts, the tool lets anyone place one. It marks both blocks *unusual*. A palette block that would make such a pair with the canvas is marked before it is dropped. Other pairs are marked the same way when the two blocks cannot both be true of one game, and being new or unusual is not a reason: `review-model/rules.py` reads a table of what each core mechanic makes or settles and which blocks say otherwise and gives the reason. It also fits a small model on that table and on how three independent readers answered, for 720 sampled pairs, whether both blocks can be true of the same game, and writes for every pair a probability that the two clash; the teacher's page shows it as a percentage beside each pair. That model is **khatka**, released on its own, with its data, at https://github.com/prayasabhinav/khatka.
-
-A teacher who is not at the table can see these pairs as they happen. They open `/teacher`, sign in, and press **Start a class**, which gives a five-letter code. Students do not sign in. A server's operator makes the teacher logins with `python teacher_logins.py <file> <name> …`, which writes each name and a new password to the file and prints the value to set as `TEACHER_LOGINS` on the server, which holds only salted hashes; `TEACHER_SECRET` signs the week-long session. With no `TEACHER_LOGINS`, no class can be started. Each student presses **Join a class** in the header and types the code and their name. From then on the teacher's page, refreshed every five seconds, lists the name of each student whose canvas holds an unusual pair, with the pair and their blocks. That is how the teacher knows whom to review. A student drops off the list as soon as the pair leaves their canvas. **leave** in the header takes them out of the class. The teacher's page also gives a join link that fills in the code (`#join/<code>`), shows the code full screen for a projector, groups the list by student or by pair, lets the teacher mark a student as looked at until their pairs change (kept in the teacher's browser), and shows for the whole class how many students joined, how many changes they made and how many placed an unusual pair. A student in a class can press **Explore for 2 hours** in the header: for two hours the teacher still sees their unusual pairs, marked as exploration time and not for review, and the student can stop it early. The first time a student joins, they choose a four-digit PIN; with the code, their name and the PIN they get their latest design back on any device for as long as the class runs. Every version of their design is kept for the class, a new one when the last is more than a minute old, and the teacher's **History** view steps through each student's versions. If a student forgets their PIN, a teacher resets it from their card in *History*, and the PIN the student types at their next join becomes their new one. Any signed-in teacher can open a running class by its code or join link, so two teachers can watch one class; only the teacher who started it can end it, or an admin. A server's operator names its admins in `TEACHER_ADMINS` (comma-separated teacher names); an admin sees every running class on the teacher's page and can end any of them. A class is kept in a file on the server (`CLASS_FILE`), so a restart or a new version does not end it; it lasts a semester, about four months, unless a teacher ends it.
+The knowledge base says some pairs of blocks pull against each other, such as *fully cooperative* with *last standing*, and the tool calls these pairs unusual. Because an unusual pair can be where a new game starts, the tool lets anyone place one. It marks both blocks *unusual*. A palette block that would make such a pair with the canvas is marked before it is dropped. Other pairs are marked the same way when the two blocks cannot both be true of one game, and being new or unusual is not a reason: `review-model/rules.py` reads a table of what each core mechanic makes or settles and which blocks say otherwise and gives the reason. It also fits a small model on that table and on how three independent readers answered, for 720 sampled pairs, whether both blocks can be true of the same game, and writes for every pair a probability that the two clash; That model is **khatka**, released on its own, with its data, at https://github.com/prayasabhinav/khatka.
 
 It works for one person on a laptop and for a group around one big screen.
 
@@ -120,7 +117,7 @@ A share link also carries questions for whoever plays it, which makes it a playt
 
 The 42 kinds of fun come from the books on play and games in the research library behind the Ideas tab (Caillois, Csikszentmihalyi, Huizinga, Koster, McGonigal, Macklin and Sharp, Nguyen, DeKoven, Elias, Garfield and Gutschera, and others); each block names its books under ?, and `kinds-of-fun.json` gives the line in each book. A design needs at least one before it can be marked complete.
 
-Fourteen of the blocks, from role-play to rehearse a future, come from ideas of Dhruv Jani's; the wiki credits him on each of their entries. Where each of the 31 blocks added on 16 October 2026 came from, with references checked against Crossref, is in [`docs/block-sources.md`](docs/block-sources.md).
+Fourteen of the blocks, from role-play to rehearse a future, come from ideas of Dhruv Jani's. Where each of the 31 blocks added on 16 October 2026 came from, with references checked against Crossref, is in [`docs/block-sources.md`](docs/block-sources.md).
 
 **Feelings (15):** excited, clever, silly, tense, together, sneaky, lucky, in charge, surprised, thoughtful, fast, unfair in a fun way, careful, daring, friendly.
 
@@ -265,10 +262,6 @@ Then open http://127.0.0.1:8080. The container listens on port 80, writes nothin
 - **Block descriptions and drawings** (the **?** button): `block_meta.py`.
 - **Groups and blocks:** `palette.py`. A new block needs a description in `block_meta.py`, a display name in `templates.py`, and pair entries so `check.py` still passes.
 
-## The wiki
-
-Every entry in the knowledge base is also on a public wiki, https://boardgame-wiki.syntax.prayasabhinav.net, one page per entry. Anyone can read it. People who sign in with GitHub or Google can record a check under their own name (verified against a source, or validated by trying it with people at a table), propose a change to an entry, or propose a new triad, conflict, block or feeling. Proposals wait for an editor, and anyone can apply to become one from the wiki (sign in, then *Join the editors*). The book entries are there too, each with its page, along with the tentative blocks and every line of the Ideas tab. Approved proposals reach this repository and the live tool by themselves: every half hour a GitHub Action runs `wiki/pull.py`, rebuilds the drafted entries, the book entries and the Ideas, runs `check.py`, and only if the check passes commits the change here and redeploys the tool and the wiki (`.github/workflows/wiki-sync.yml`). A change that breaks the check stops there and goes nowhere. The wiki's code and how to run your own are in [`wiki/`](wiki/README.md).
-
 ## Checks
 
 ```bash
@@ -287,11 +280,10 @@ curl -s http://localhost:8787/palette | node check_play.js 3000
 
 | File | What it is |
 |---|---|
-| `app.py` | The FastAPI server: serves the page, `/palette`, `/tests`, `/games`, `/games/<id>.md`, `/narrate`, `/complete`, and the class endpoints and `/teacher` page for teaching remotely |
+| `app.py` | The FastAPI server: serves the page, `/palette`, `/tests`, `/games`, `/games/<id>.md`, `/narrate`, `/complete` |
 | `kb-books/` | Feedback entries taken from books, one file per book and part. `kb-books/build.py` builds them into `interactions-books.json`, and `sources.tsv` holds each book's reference |
 | `ideas/` | The glossary and key ideas of the Ideas tab, one file per book; `ideas/build.py` builds them into `ideas.json` |
 | `book-blocks.json` | The 68 tentative blocks from the rule books, each with its group, **?** text, drawing and the books and pages behind it |
-| `static/teacher.html` | The teacher's page, which starts a class and lists the students whose canvas holds an unusual pair |
 | `rules.py` | Matches a canvas against the knowledge base |
 | `templates.py` | Turns the matches into the feedback paragraph and the closing summary |
 | `bridges.py` | The fixed joining phrases between knowledge-base sentences |
@@ -300,12 +292,12 @@ curl -s http://localhost:8787/palette | node check_play.js 3000
 | `interactions.json` | The curated knowledge base |
 | `interactions-drafted.json` | The drafted knowledge base, built from `drafted/` |
 | `drafted/` | Plain-text sources for the drafted entries, the build script, and the BoardGameGeek check |
-| `wiki/` | The public wiki of the knowledge base, and `pull.py`, which carries approved proposals into it |
+| `wiki/` | The wiki of the knowledge base, offline since 7 December 2026, and `pull.py`, which carried approved proposals into it |
 | `wiki-applied.json` | The wiki proposals already carried into the knowledge base (made by `wiki/pull.py`) |
 | `check.py` | The coverage check, the known games' blocks and answers, and that the version, the changelog and the badge agree |
 | `games.json`, `part-tests.json`, `block-questions.json` | The known games, the part tests and the block questions |
-| `known_games.py` | A known game as a Markdown file and back: the download, Open game, and the wiki's Propose a game all use it |
-| `site_config.py` | Where the tool and the wiki live: one variable, `DOMAIN`, sets both addresses |
+| `known_games.py` | A known game as a Markdown file and back: the download and Open game use it |
+| `site_config.py` | Where the tool lives: one variable, `DOMAIN`, sets its address |
 | `VERSION`, `CHANGELOG.md` | The version, shown in the header and written into every game file, and what changed in each one |
 | `mechanics-shortlist.md`, `feeling-blocks.md` | Reference notes on the mechanic and feeling blocks |
 | `static/` | The page: `index.html`, `app.js`, `style.css`, `base-ui.css`, `play-engine.js` (the rules for playing on screen), `play.js` (the table they are played on), and `og.png`, the link-preview card |
@@ -317,13 +309,13 @@ curl -s http://localhost:8787/palette | node check_play.js 3000
 
 ## Privacy
 
-I have put no analytics, counters or tracking of any kind in the tool. The server keeps no request log. Your design lives only in your browser's local storage, and a saved game is a file on your own computer that the server never sees. A class is the one exception, and the only thing the server writes to disk. When a student joins a class, the server keeps their name, a salted hash of their PIN and every version of their design (its blocks, the answers to the block questions, the part tests and the how-it-plays text), and signed-in teachers can read them. While their canvas holds an unusual pair, it also keeps that pair, which goes once the pair leaves the canvas, and when they start exploration time, the time it ends. For the class as a whole the teacher also sees how many students joined, how many changes they made to their canvases and how many placed an unusual pair; no count is kept or shown for one student. All of it is deleted when a teacher ends the class, and after about four months at the latest. A share link carries the design and its questions after the `#` in its address, the part a browser never sends to a server. A game played on screen runs entirely in the browser, and a player's answers to a share link's questions stay on their screen until they copy and send them. The hosted copy runs the same code. The wiki is separate: it keeps the records and proposals people make there, under the names they sign in with, and nothing else (see [`wiki/README.md`](wiki/README.md#privacy)).
+I have put no analytics, counters or tracking of any kind in the tool. The server keeps no request log. Your design lives only in your browser's local storage, and a saved game is a file on your own computer that the server never sees. A share link carries the design and its questions after the `#` in its address, the part a browser never sends to a server. A game played on screen runs entirely in the browser, and a player's answers to a share link's questions stay on their screen until they copy and send them. The hosted copy runs the same code.
 
 ## Status and how to help
 
 The tool is new. The curated knowledge base has been checked; much of the drafted part is still a first draft. I would like people to try it and tell me where a reading is wrong, a block is missing, or a game example does not hold: students, teachers, game designers, anyone who has made a game on paper.
 
-The easiest way is the [wiki](https://boardgame-wiki.syntax.prayasabhinav.net): open the entry, add a record or propose a change. You can also write to me at me@prayasabhinav.net, or open an issue here.
+Write to me at me@prayasabhinav.net, or open an issue here.
 
 ## References
 

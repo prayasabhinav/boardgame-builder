@@ -4,6 +4,10 @@ What changed in boardgameBuilder and its wiki, newest first. The version is in `
 
 To add an entry: raise `VERSION` (the middle number for something people can use, the last for a fix), add a section at the top with the same number, the date and what changed, change the badge in `README.md`, and run `python check.py`.
 
+## 0.28.0 — 7 December 2026
+
+- **Classes and the wiki are off the tool** (his words: *"take wiki off - take all class and wiki links off boardgamebuilder"*). The header no longer has **Wiki**, **Join a class** or **Explore for 2 hours**, the join dialog and its link to the teacher's page are gone, an old `#join/` link just opens the tool, and a class remembered in a browser is forgotten, so nothing is sent to the server. The wiki is offline and the GitHub Action no longer pulls from it or deploys it; it now checks and deploys the tool on a push to `main` only. Then the teacher's page went too (his words: *"teacher app also need to go"*): `/teacher`, its sign-in, every class endpoint and the class file are removed from the server, `static/teacher.html`, `static/teacher-login.html` and `teacher_logins.py` are deleted, and the palette no longer sends the small model's clash probability, which only the teacher's page showed. The wiki's code stays in the repository.
+
 ## 0.27.0 — 16 November 2026
 
 - **A class survives a restart.** It was held only in the server's memory, so every deploy ended every running class; on 16 November two deploys during a class ended it (his words: *"when two teachers login - the class crashes!"*, then *"classes should be held in persistent storage"*). A class is now kept in a file on the server (`CLASS_FILE`), rewritten on every change, and lasts a semester, about four months, unless a teacher ends it. Ending it deletes it, with everything in it.

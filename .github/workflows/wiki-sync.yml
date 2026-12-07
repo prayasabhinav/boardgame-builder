@@ -1,3 +1,4 @@
+# From 7 December 2026 the wiki is offline (his words: "take wiki off"): this no longer pulls from it or deploys it, and runs only on a push to main or by hand, checking and deploying the tool.
 # Carries proposals approved on the wiki into the knowledge base, checks the result, and deploys the tool and the wiki.
 #
 # Every half hour, or by hand: wiki/pull.py applies newly approved proposals, drafted/build.py rebuilds the drafted entries, check.py confirms every combination still has feedback, and only then is the change committed and deployed. A push to main (a change made by hand) is checked and deployed the same way. If a check fails, nothing is committed or deployed, and GitHub shows the run as failed.
@@ -6,8 +7,6 @@
 name: wiki sync
 
 on:
-  schedule:
-    - cron: "*/30 * * * *"
   push:
     branches: [main]
   workflow_dispatch:
@@ -25,7 +24,7 @@ concurrency:
 
 jobs:
   sync:
-    if: vars.WIKI_URL != ''
+    if: vars.TOOL_APP != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,35 +35,14 @@ jobs:
 
       - run: pip install -r requirements.txt
 
-      - name: Apply approved proposals
-        if: github.event_name != 'push'
-        run: python wiki/pull.py "${{ vars.WIKI_URL }}" | tee pull.log
-
       - name: Build the drafted entries, the book entries, the Ideas and the illogical-pair flags, and check every combination
         run: python drafted/build.py && python kb-books/build.py && python ideas/build.py && python review-model/rules.py && python check.py
 
-      - name: Commit what changed
-        id: commit
-        if: github.event_name != 'push'
-        run: |
-          git add interactions.json interactions-drafted.json drafted block_meta.py book-blocks.json games.json wiki-applied.json kb-books interactions-books.json ideas ideas.json review.json check-log.txt
-          if git diff --cached --quiet; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -q -m "Carry approved wiki proposals into the knowledge base" -m "$(cat pull.log)"
-            git push -q
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Deploy the tool and the wiki
-        if: github.event_name == 'push' || steps.commit.outputs.changed == 'true' || inputs.deploy
+      - name: Deploy the tool
+        if: github.event_name == 'push' || inputs.deploy
         env:
           CAPROVER_URL: ${{ vars.CAPROVER_URL }}
           TOOL_CAPROVER_URL: ${{ vars.TOOL_CAPROVER_URL || vars.CAPROVER_URL }}   # the tool and the wiki may live on different servers
         run: |
           tar -cf tool.tar Dockerfile captain-definition requirements.txt VERSION app.py block_meta.py bridges.py known_games.py palette.py site_config.py rules.py templates.py interactions.json interactions-drafted.json interactions-books.json book-blocks.json kinds-of-fun.json ideas.json review.json block-questions.json part-tests.json games.json static
-          wiki/make-caprover-tar.sh
           npx --yes caprover@2.4.4 deploy --caproverUrl "$TOOL_CAPROVER_URL" --appName "${{ vars.TOOL_APP }}" --appToken "${{ secrets.TOOL_APP_TOKEN }}" --tarFile tool.tar
-          npx --yes caprover@2.4.4 deploy --caproverUrl "$CAPROVER_URL" --appName "${{ vars.WIKI_APP }}" --appToken "${{ secrets.WIKI_APP_TOKEN }}" --tarFile wiki/wiki.tar

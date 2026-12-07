@@ -48,9 +48,6 @@ function saveState() {
   } catch (err) {
     console.warn("Could not save state:", err);
   }
-  // In a class, the design also goes to the class's history a few seconds after the last change
-  clearTimeout(saveState.timer);
-  saveState.timer = setTimeout(sendDesign, 3000);
 }
 
 function loadState() {
@@ -499,26 +496,13 @@ function renderMechanicsGrid() {
   }
   if (!document.querySelector('[data-panel="tests"]').hidden) renderTests();
   markUnusual();
-  reportFlags();
 }
 
-// ── Unusual pairs and remote teacher mode ─────────────────────────
-// A pair marked unusual can still be placed (Prayas, 6 November 2026: "allow unconventional innovation but flag for teacher").
-// The blocks are marked; in a class, the student's name, blocks and pairs go to the teacher, and only while a pair is on the canvas.
+// ── Unusual pairs ─────────────────────────────────────────────────
+// A pair marked unusual can still be placed (Prayas, 6 November 2026: "allow unconventional innovation but flag for teacher"); the blocks are marked.
+// Classes and the teacher's page were taken off the tool on 7 December 2026 (his words: "take all class and wiki links off boardgamebuilder", "teacher app also need to go").
 
-const CLASS_KEY = "bgb-class";
 let UNUSUAL = [];
-let sentFlags = false;
-let lastCanvas = null;   // the blocks at the last report, so the class overview counts real changes and not redraws
-
-function readClass() {
-  try { return JSON.parse(localStorage.getItem(CLASS_KEY) || "null"); } catch (_) { return null; }
-}
-
-function unusualOnCanvas() {
-  const placed = new Set(flattenMechanics(state.mechanics));
-  return UNUSUAL.filter((u) => u.blocks.every((b) => placed.has(b)));
-}
 
 function markUnusual() {
   const placed = new Set(flattenMechanics(state.mechanics));
@@ -528,129 +512,10 @@ function markUnusual() {
     if (missing.length === 0) u.blocks.forEach((b) => (notes[b] = u.note));
     else if (missing.length === 1) notes[missing[0]] = u.note;   // a palette block that would make the pair
   }
-  const cls = readClass();
-  const seen = !cls ? "" : exploring(cls) ? " You are exploring: your teacher sees this pair, marked as exploration, and will not review it." : " In your class, your teacher sees this pair.";
   document.querySelectorAll(".block[data-block-id]").forEach((el) => {
     const note = notes[el.dataset.blockId];
     el.classList.toggle("unusual", !!note);
-    el.title = note ? `Unusual pair. ${note}${seen}` : "";
-  });
-}
-
-// A class remembered without a valid token (from before PINs, or a class that has ended) is dropped, so "Join a class" shows again
-function dropClass(resp) {
-  if (!resp || (resp.status !== 401 && resp.status !== 404)) return;
-  try { localStorage.removeItem(CLASS_KEY); } catch (_) {}
-  sentFlags = false;
-  lastCanvas = null;
-  renderClassLink();
-  markUnusual();
-}
-
-async function sendFlags(cls, unusual, changed = false) {
-  const resp = await fetch(`/class/${encodeURIComponent(cls.code)}/flags`, {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name: cls.name, token: cls.token || "", mechanics: state.mechanics, unusual, changed }),
-  });
-  dropClass(resp);
-  return resp;
-}
-
-function sendDesign() {
-  const cls = readClass();
-  if (!cls) return;
-  fetch(`/class/${encodeURIComponent(cls.code)}/design`, {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name: cls.name, token: cls.token || "", design: snapshot() }),
-  }).then(dropClass).catch(() => {});
-}
-
-function reportFlags() {
-  const cls = readClass();
-  if (!cls) return;
-  const now = JSON.stringify(state.mechanics);
-  const changed = lastCanvas !== null && now !== lastCanvas;
-  lastCanvas = now;
-  const unusual = unusualOnCanvas();
-  if (!changed && !unusual.length && !sentFlags) return;
-  sentFlags = unusual.length > 0;
-  sendFlags(cls, unusual, changed).catch(() => {});
-}
-
-const exploring = (cls) => !!cls && cls.exploreUntil > Date.now();
-
-function renderClassLink() {
-  const cls = readClass();
-  const link = document.getElementById("classLink");
-  link.textContent = cls ? `Class ${cls.code} · ${cls.name} · leave` : "Join a class";
-  const ex = document.getElementById("exploreLink");
-  ex.hidden = !cls;
-  ex.textContent = exploring(cls) ? `Exploring until ${new Date(cls.exploreUntil).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · stop` : "Explore for 2 hours";
-}
-
-// Exploration time: two hours in which the teacher sees any unusual pair, marked as exploration, and does not review it
-async function toggleExplore(e) {
-  e.preventDefault();
-  const cls = readClass();
-  if (!cls) return;
-  const resp = await fetch(`/class/${encodeURIComponent(cls.code)}/explore`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: cls.name, token: cls.token || "", on: !exploring(cls) }),
-  }).catch(() => null);
-  if (!resp || !resp.ok) return;
-  const { until } = await resp.json();
-  cls.exploreUntil = until ? until * 1000 : 0;
-  try { localStorage.setItem(CLASS_KEY, JSON.stringify(cls)); } catch (_) {}
-  renderClassLink();
-  markUnusual();
-}
-
-function setupClass() {
-  const dialog = document.getElementById("classDialog");
-  const error = document.getElementById("classError");
-  renderClassLink();
-  setInterval(renderClassLink, 30000);   // the header shows when exploration time has run out
-  document.getElementById("exploreLink").addEventListener("click", toggleExplore);
-  document.getElementById("classLink").addEventListener("click", async (e) => {
-    e.preventDefault();
-    const cls = readClass();
-    if (!cls) { error.hidden = true; dialog.showModal(); return; }
-    await sendFlags(cls, []).catch(() => {});   // the teacher's list loses this student
-    try { localStorage.removeItem(CLASS_KEY); } catch (_) {}
-    sentFlags = false;
-    lastCanvas = null;
-    renderClassLink();
-    markUnusual();
-  });
-  document.getElementById("classCancel").addEventListener("click", () => dialog.close());
-  document.getElementById("classForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const code = document.getElementById("classCode").value.trim().toUpperCase();
-    const resp = await fetch(`/class/${encodeURIComponent(code)}/join`, {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: document.getElementById("className").value, pin: document.getElementById("classPin").value }),
-    }).catch(() => null);
-    if (!resp || !resp.ok) {
-      const detail = resp ? (await resp.json().catch(() => ({}))).detail : "";
-      error.textContent = resp && resp.status === 404 ? "No class has that code. Check it with your teacher." : typeof detail === "string" && detail ? `${detail}.` : "Could not reach the class. Try again.";
-      error.hidden = false;
-      return;
-    }
-    const { design, ...cls } = await resp.json();
-    try { localStorage.setItem(CLASS_KEY, JSON.stringify(cls)); } catch (_) {}
-    // Coming back: the last version kept in the class replaces what is on this canvas
-    if (design) {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(design)); } catch (_) {}
-      location.reload();
-      return;
-    }
-    sendDesign();
-    const unusual = unusualOnCanvas();
-    await sendFlags(cls, unusual).catch(() => null);
-    sentFlags = unusual.length > 0;
-    lastCanvas = JSON.stringify(state.mechanics);
-    dialog.close();
-    renderClassLink();
-    markUnusual();
+    el.title = note ? `Unusual pair. ${note}` : "";
   });
 }
 
@@ -1173,16 +1038,7 @@ async function route() {
   if (view === "play") openPlay(id);
   showTab(view === "tests" || view === "ideas" ? view : "feedback");
   if (view === "how-it-works") openOnboarding();
-  if (view === "join") {
-    // A teacher's join link: the code is filled in, the student types their name; the address forgets the code
-    history.replaceState(null, "", location.pathname + location.search);
-    if (!readClass() && id) {
-      document.getElementById("classCode").value = id.toUpperCase();
-      document.getElementById("classError").hidden = true;
-      document.getElementById("classDialog").showModal();
-      document.getElementById("className").focus();
-    }
-  }
+  if (view === "join") history.replaceState(null, "", location.pathname + location.search);   // an old class join link opens the tool
   if (view === "blocks") {
     const dim = state.dimensions.find((d) => d.blocks.some((b) => b.id === id));
     if (dim) openBlockModal(id, dim.id);
@@ -1879,7 +1735,7 @@ function onStartFresh() {
 // ── Init ──────────────────────────────────────────────────────────
 
 document.addEventListener("DOMContentLoaded", async () => {
-  setupClass();
+  try { localStorage.removeItem("bgb-class"); } catch (_) {}   // a class joined before 7 December 2026
   document.getElementById("ideasSearch").addEventListener("input", renderIdeas);
   await loadPalette();
 
